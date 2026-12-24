@@ -1410,21 +1410,32 @@
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   }
 
+  let _activeVoices = 0;
+  let _lastToneMs = 0;
   function playTone(freq, endFreq, dur, type = 'triangle', vol = 0.09) {
-    if (muted || !audioCtx) return;
+    if (muted || !audioCtx || audioCtx.state !== 'running') return;
+    const tMs = performance.now();
+    // Rate-limit & cap simultaneous voices so intense waves never exhaust mobile WebAudio and freeze the tab
+    if (_activeVoices >= 10 || (tMs - _lastToneMs < 28 && _activeVoices >= 4)) return;
+    _lastToneMs = tMs;
     try {
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(Math.max(20, freq), now);
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
-      gain.gain.setValueAtTime(vol, now);
+      gain.gain.setValueAtTime(Math.max(0.001, vol), now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
+      _activeVoices++;
+      osc.onended = () => {
+        _activeVoices = Math.max(0, _activeVoices - 1);
+        try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+      };
       osc.start(now);
-      osc.stop(now + dur);
+      osc.stop(now + dur + 0.01);
     } catch (_) {}
   }
 
@@ -1795,8 +1806,8 @@
       zb.textContent = isMobile ? (zoomMode === 'far' ? '🔭' : (zoomMode === 'near' ? '🔎' : '🔍'))
         : (zoomMode === 'auto' ? '🔍 خودکار' : (zoomMode === 'far' ? '🔍 دور' : '🔍 نزدیک'));
     }
-    if (ab && typeof manualAim !== 'undefined') {
-      ab.textContent = isMobile ? (manualAim ? '🎯' : '🤖') : (manualAim ? '🎯 دستی' : '🎯 خودکار');
+    if (ab && typeof autoAim !== 'undefined') {
+      ab.textContent = isMobile ? (autoAim ? '🤖' : '🎯') : (autoAim ? '🎯 خودکار' : '🎯 دستی');
     }
   }
 
@@ -1826,7 +1837,7 @@
   const ISLAND_R = 3080;
   const TILE_SZ = 48;
   const GRID_N = 140;
-  const MAP_BAKE_SCALE = 2;
+  const MAP_BAKE_SCALE = (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) <= 768) ? 3 : 2;
 
   const BIOME_META = {
     center: { name: '✨ میدان مرکزی', color: '#a3e635' },
@@ -4346,13 +4357,33 @@
       if (tx.life <= 0) r.texts.splice(i, 1);
     }
 
-    // Cap transient VFX counts on mobile to prevent frame drops during intense waves
-    if (isMobile) {
-      if (r.particles.length > 75) r.particles.splice(0, r.particles.length - 75);
-      if (r.decals.length > 22) r.decals.splice(0, r.decals.length - 22);
-      if (r.texts.length > 24) r.texts.splice(0, r.texts.length - 24);
-      if (r.afterimages.length > 10) r.afterimages.splice(0, r.afterimages.length - 10);
+    // Hard anti-leak caps (all devices, tighter on mobile) so multi-hour sessions never accumulate memory or freeze
+    const maxPt = isMobile ? 60 : 180;
+    const maxDec = isMobile ? 20 : 55;
+    const maxTxt = isMobile ? 20 : 50;
+    const maxAft = isMobile ? 8 : 24;
+    if (r.particles.length > maxPt) r.particles.splice(0, r.particles.length - maxPt);
+    if (r.decals.length > maxDec) r.decals.splice(0, r.decals.length - maxDec);
+    if (r.texts.length > maxTxt) r.texts.splice(0, r.texts.length - maxTxt);
+    if (r.afterimages.length > maxAft) r.afterimages.splice(0, r.afterimages.length - maxAft);
+    if (r.spriteVfx.length > 40) r.spriteVfx.splice(0, r.spriteVfx.length - 40);
+    if (r.slashes.length > 28) r.slashes.splice(0, r.slashes.length - 28);
+    if (r.lightnings.length > 24) r.lightnings.splice(0, r.lightnings.length - 24);
+    if (r.projectiles.length > 140) r.projectiles.splice(0, r.projectiles.length - 140);
+    if (r.enemyProjs.length > 90) r.enemyProjs.splice(0, r.enemyProjs.length - 90);
+    // Merge excess gold drops into bagGold so drops array never leaks
+    if (r.drops.length > 90) {
+      for (let i = 0; i < r.drops.length && r.drops.length > 75; i++) {
+        if (r.drops[i].type === 'gold') {
+          r.bagGold += (r.drops[i].val || 1);
+          r.drops.splice(i, 1);
+          i--;
+        }
+      }
     }
+    // NaN safety guard on player & camera coordinates
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) { p.x = ISLAND_CX; p.y = ISLAND_CY; p.vx = 0; p.vy = 0; }
+    if (!Number.isFinite(r.camera.x) || !Number.isFinite(r.camera.y)) { r.camera.x = p.x; r.camera.y = p.y; }
 
     // Throttle DOM HUD updates (~11 Hz) to eliminate mobile layout thrashing
     r._hudAccum = (r._hudAccum || 0) + dt;
@@ -4505,9 +4536,11 @@
   }
 
   function gainXP(r, amount) {
+    if (!Number.isFinite(amount) || amount <= 0) return;
     r.xp += amount;
     let leveled = false;
-    while (r.xp >= r.xpNeeded) {
+    let guard = 0;
+    while (r.xp >= Math.max(10, r.xpNeeded || 18) && guard++ < 10) {
       r.xp -= r.xpNeeded;
       r.level++;
       r.xpNeeded = Math.round(18 + r.level * 12 + r.level * r.level * 1.5);
@@ -6273,6 +6306,8 @@
     };
     for (const entry of conns) {
       if (entry.conn && entry.conn.open) {
+        const dc = entry.conn.dataChannel;
+        if (dc && dc.bufferedAmount > 65536) continue; // drop frame if peer link is congested
         try { entry.conn.send(snap); } catch (_) {}
       }
     }
@@ -6314,7 +6349,7 @@
       x: arr[0], y: arr[1], hp: arr[2], maxHp: arr[3], kind: arr[4], r: arr[5], facing: arr[6],
       vx: 0, vy: 0, flash: 0, slow: 0, stun: 0, phase: 1, reincarnating: 0
     }));
-    run.projectiles = (snap.projs || []).map(arr => ({ x: arr[0], y: arr[1], vx: 0, vy: 0, color: arr[2], r: arr[3] }));
+    run.projectiles = (snap.projs || []).map(arr => ({ x: arr[0], y: arr[1], vx: 0, vy: 0, color: arr[2], r: arr[3], trail: [] }));
     updateHUD(run);
   }
 
@@ -6326,6 +6361,8 @@
     if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
     if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
     if (joy.active) { mx += joy.dx; my += joy.dy; }
+    const dc = netHostConn.dataChannel;
+    if (dc && dc.bufferedAmount > 32768) return;
     try { netHostConn.send({ type: 'input', mx, my }); } catch (_) {}
   }
 
@@ -6464,14 +6501,32 @@
     document.getElementById('menuOverlay').classList.remove('hidden');
   });
 
-  /* ================= MAIN RAF LOOP ================= */
+  /* ================= CRASH-PROOF MAIN RAF LOOP (v8.3) ================= */
+  let _lastErrToast = 0;
   function loop(now) {
+    // Always schedule next frame FIRST so a transient exception can NEVER permanently freeze the game!
+    rafId = requestAnimationFrame(loop);
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
-    if (screen === 'WAVE' && run) updateWave(run, dt);
-    renderWorld(run);
-    rafId = requestAnimationFrame(loop);
+    if (document.hidden) return;
+    try {
+      if (screen === 'WAVE' && run) updateWave(run, dt);
+    } catch (err) {
+      console.error('[DOTATO updateWave recovered]', err);
+      if (now - _lastErrToast > 5000) { _lastErrToast = now; }
+    }
+    try {
+      renderWorld(run);
+    } catch (err) {
+      console.error('[DOTATO renderWorld recovered]', err);
+    }
   }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      lastTime = performance.now();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+  });
 
   const fsBtn = document.getElementById('fsToggleBtn');
   if (fsBtn) {
@@ -6496,8 +6551,8 @@
 
   window.onload = () => {
     resize();
-    if (isMobile && typeof manualAim !== 'undefined') {
-      manualAim = false;
+    if (isMobile && typeof autoAim !== 'undefined') {
+      autoAim = true;
       syncHudBtnLabels();
     }
     renderMenu();
