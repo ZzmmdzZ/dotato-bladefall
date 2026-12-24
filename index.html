@@ -963,6 +963,34 @@
     font-family: Inter, sans-serif;
   }
 
+
+  /* ================= MOBILE PERFORMANCE & COMPACT HUD (v8.1) ================= */
+  @media (max-width: 920px), (max-height: 520px), (pointer: coarse) {
+    * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    .hud-top-left { top: 6px; left: 6px; width: 148px; gap: 3px; }
+    .bar-wrap { height: 15px; border-width: 2px; }
+    .bar-wrap.sm { height: 12px; }
+    .bar-text { font-size: 9px; }
+    .hud-top-center { top: 6px; padding: 3px 10px; }
+    #waveLabel { font-size: 11px; }
+    #waveTimer { font-size: 18px; }
+    .hud-top-right { top: 6px; right: 6px; gap: 4px; flex-wrap: wrap; max-width: 44vw; justify-content: flex-end; }
+    .hud-mini-btn { padding: 4px 7px !important; font-size: 10px !important; }
+    .skill-bar { bottom: 8px; gap: 5px; padding: 4px 6px; }
+    .skill-slot { width: 44px !important; height: 44px !important; border-width: 2px !important; }
+    .skill-slot img, .skill-slot canvas { width: 30px !important; height: 30px !important; }
+    .skill-key { font-size: 8px !important; padding: 0 3px !important; }
+    .skill-mana, .skill-lv { font-size: 8px !important; }
+    .weapon-dock { bottom: 60px !important; right: 6px !important; gap: 3px !important; padding: 3px 5px !important; }
+    .weapon-dock-slot { width: 30px !important; height: 30px !important; }
+    .minimap-wrap { bottom: 8px !important; left: 6px !important; width: 78px !important; height: 78px !important; border-width: 2px !important; }
+    .minimap-wrap canvas { width: 74px !important; height: 74px !important; }
+  }
+  @media (max-height: 460px) {
+    .weapon-dock { display: none !important; }
+    .minimap-wrap { width: 64px !important; height: 64px !important; }
+    .minimap-wrap canvas { width: 60px !important; height: 60px !important; }
+  }
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -1007,6 +1035,7 @@
 
   <div class="hud-top-right">
     <button id="orbitToggleBtn" class="b-btn hud-mini-btn" title="نمایش/مخفی سلاح‌های شناور دور هیرو">⚔️ نوار پایین</button>
+    <button id="zoomToggleBtn" class="b-btn hud-mini-btn" title="تغییر زوم دوربین">🔍 خودکار</button>
     <button id="aimToggleBtn" class="b-btn hud-mini-btn" title="تغییر نشانه خودکار/دستی">🎯 دستی</button>
     <button id="muteBtn" class="b-btn hud-mini-btn" title="قطع/وصل صدا">🔊</button>
     <button id="pauseBtn" class="b-btn hud-mini-btn" title="توقف">⏸</button>
@@ -1641,16 +1670,36 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d', { alpha: false });
   let vw = 1280, vh = 720, dpr = 1;
+  let isMobile = false;
+  let camZoom = 1;
+  let zoomMode = 'auto'; // 'auto' | 'far' | 'near'
+
+  function detectMobile() {
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+      Math.min(window.innerWidth, window.innerHeight) <= 768;
+  }
+
+  function updateCamZoom() {
+    // Give phones/small screens the same wide tactical FOV as a laptop (~1200x675 world view)
+    const autoZ = clamp(Math.min(vw / 1180, vh / 660), 0.46, 1.0);
+    const mult = zoomMode === 'far' ? 0.84 : (zoomMode === 'near' ? 1.22 : 1.0);
+    camZoom = clamp(autoZ * mult, 0.40, 1.15);
+  }
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    isMobile = detectMobile();
+    // Cap DPR to 1 on mobile (4x-9x fewer pixels rendered -> massive FPS boost on crisp pixel art)
+    dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     vw = window.innerWidth;
     vh = window.innerHeight;
+    updateCamZoom();
     canvas.width = Math.floor(vw * dpr);
     canvas.height = Math.floor(vh * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
 
   const ARENA_W = 6720;
   const ARENA_H = 6720;
@@ -3632,8 +3681,8 @@
     r.camera.x += (p.x - r.camera.x) * Math.min(1, dt * 8);
     r.camera.y += (p.y - r.camera.y) * Math.min(1, dt * 8);
     r.camera.shake = Math.max(0, r.camera.shake - dt * 28);
-    mouse.wx = r.camera.x - vw / 2 + mouse.x;
-    mouse.wy = r.camera.y - vh / 2 + mouse.y;
+    mouse.wx = r.camera.x - (vw / camZoom) / 2 + mouse.x / camZoom;
+    mouse.wy = r.camera.y - (vh / camZoom) / 2 + mouse.y / camZoom;
 
     // Floating 6 Weapons AI & Firing
     const nW = r.weapons.length;
@@ -4167,7 +4216,20 @@
       if (tx.life <= 0) r.texts.splice(i, 1);
     }
 
-    updateHUD(r);
+    // Cap transient VFX counts on mobile to prevent frame drops during intense waves
+    if (isMobile) {
+      if (r.particles.length > 75) r.particles.splice(0, r.particles.length - 75);
+      if (r.decals.length > 22) r.decals.splice(0, r.decals.length - 22);
+      if (r.texts.length > 24) r.texts.splice(0, r.texts.length - 24);
+      if (r.afterimages.length > 10) r.afterimages.splice(0, r.afterimages.length - 10);
+    }
+
+    // Throttle DOM HUD updates (~11 Hz) to eliminate mobile layout thrashing
+    r._hudAccum = (r._hudAccum || 0) + dt;
+    if (r._hudAccum >= 0.09) {
+      r._hudAccum = 0;
+      updateHUD(r);
+    }
   }
 
   function hitTree(r, idx, dmg) {
@@ -4349,21 +4411,24 @@
       return;
     }
 
+    const viewW = vw / camZoom;
+    const viewH = vh / camZoom;
     const sx = r.camera.shake > 0.2 ? (Math.random() - 0.5) * r.camera.shake * 2 : 0;
     const sy = r.camera.shake > 0.2 ? (Math.random() - 0.5) * r.camera.shake * 2 : 0;
-    const camX = r.camera.x - vw / 2 + sx;
-    const camY = r.camera.y - vh / 2 + sy;
+    const camX = r.camera.x - viewW / 2 + sx;
+    const camY = r.camera.y - viewH / 2 + sy;
     const t = r.elapsedTime;
 
     ctx.save();
+    if (camZoom !== 1) ctx.scale(camZoom, camZoom);
     ctx.translate(-Math.round(camX), -Math.round(camY));
 
     // 1. Pre-baked 4-Biome 16-Bit Pixel-Art Island Floor
     if (pixelMapCanvas) {
       const bx = clamp(Math.floor(camX), 0, ARENA_W);
       const by = clamp(Math.floor(camY), 0, ARENA_H);
-      const ex = clamp(Math.ceil(camX + vw), 0, ARENA_W);
-      const ey = clamp(Math.ceil(camY + vh), 0, ARENA_H);
+      const ex = clamp(Math.ceil(camX + viewW), 0, ARENA_W);
+      const ey = clamp(Math.ceil(camY + viewH), 0, ARENA_H);
       const dw = ex - bx, dh = ey - by;
       if (dw > 0 && dh > 0) ctx.drawImage(pixelMapCanvas, bx / MAP_BAKE_SCALE, by / MAP_BAKE_SCALE, dw / MAP_BAKE_SCALE, dh / MAP_BAKE_SCALE, bx, by, dw, dh);
     }
@@ -4372,7 +4437,7 @@
     const wfFrame = Math.floor(t * 9) % 6;
     for (let i = 0; i < WORLD_WATERFALLS.length; i++) {
       const wf = WORLD_WATERFALLS[i];
-      if (wf.x + wf.w < camX - 48 || wf.x > camX + vw + 48 || wf.y + wf.h + 48 < camY - 48 || wf.y > camY + vh + 48) continue;
+      if (wf.x + wf.w < camX - 48 || wf.x > camX + viewW + 48 || wf.y + wf.h + 48 < camY - 48 || wf.y > camY + viewH + 48) continue;
       const wImg = pixelImgs['waterfall_' + wf.biome] || pixelImgs.waterfall_rabite;
       if (wImg) {
         for (let col = 0; col < 2; col++) {
@@ -4391,7 +4456,7 @@
       const spf = Math.floor(t * 5) % 3;
       for (let i = 0; i < WATER_SPARKS.length; i++) {
         const ws = WATER_SPARKS[i];
-        if (ws.x < camX - 48 || ws.x > camX + vw + 48 || ws.y < camY - 48 || ws.y > camY + vh + 48) continue;
+        if (ws.x < camX - 48 || ws.x > camX + viewW + 48 || ws.y < camY - 48 || ws.y > camY + viewH + 48) continue;
         ctx.drawImage(pixelImgs.water_spark, spf * 16, 0, 16, 16, ws.x - 16, ws.y - 16, 32, 32);
       }
     }
@@ -4455,53 +4520,78 @@
       ctx.restore();
     }
 
-    // 3. Interactive Swaying Grass Tufts & Wildflowers
-    for (let i = 0; i < INTERACTIVE_GRASS.length; i++) {
+    // 3. Interactive Swaying Grass Tufts & Wildflowers (halved & transform-free on mobile)
+    const grassStep = isMobile ? 2 : 1;
+    for (let i = 0; i < INTERACTIVE_GRASS.length; i += grassStep) {
       const g = INTERACTIVE_GRASS[i];
-      if (g.x < camX - 48 || g.x > camX + vw + 48 || g.y < camY - 48 || g.y > camY + vh + 48) continue;
-      ctx.save(); ctx.translate(g.x, elevY(g.x, g.y)); ctx.rotate(g.angle);
+      if (g.x < camX - 48 || g.x > camX + viewW + 48 || g.y < camY - 48 || g.y > camY + viewH + 48) continue;
       const sh = pixelImgs['tiles_' + g.biome] || pixelImgs.tiles_rabite;
       const pr = pixelImgs['props_' + g.biome] || pixelImgs.props_rabite;
-      if (g.kind === 'fern' && pr) {
-        ctx.drawImage(pr, 96, 0, 32, 32, -18, -32, 36, 36);
-      } else if (g.kind === 'flower' && sh) {
-        ctx.drawImage(sh, (8 + g.variant) * 16, 6 * 16, 16, 16, -14, -24, 28, 28);
-      } else if (sh) {
-        ctx.drawImage(sh, 10 * 16, (g.variant === 0 ? 5 : 2) * 16, 16, 16, -15, -26, 30, 30);
+      const gy = elevY(g.x, g.y);
+      if (isMobile) {
+        if (g.kind === 'fern' && pr) ctx.drawImage(pr, 96, 0, 32, 32, g.x - 18, gy - 32, 36, 36);
+        else if (g.kind === 'flower' && sh) ctx.drawImage(sh, (8 + g.variant) * 16, 6 * 16, 16, 16, g.x - 14, gy - 24, 28, 28);
+        else if (sh) ctx.drawImage(sh, 10 * 16, (g.variant === 0 ? 5 : 2) * 16, 16, 16, g.x - 15, gy - 26, 30, 30);
+      } else {
+        ctx.save(); ctx.translate(g.x, gy); ctx.rotate(g.angle);
+        if (g.kind === 'fern' && pr) {
+          ctx.drawImage(pr, 96, 0, 32, 32, -18, -32, 36, 36);
+        } else if (g.kind === 'flower' && sh) {
+          ctx.drawImage(sh, (8 + g.variant) * 16, 6 * 16, 16, 16, -14, -24, 28, 28);
+        } else if (sh) {
+          ctx.drawImage(sh, 10 * 16, (g.variant === 0 ? 5 : 2) * 16, 16, 16, -15, -26, 30, 30);
+        }
+        ctx.restore();
       }
-      ctx.restore();
     }
 
-    // 4. Soft Ground Shadows
+    // 4. Soft Ground Shadows (viewport culled)
     ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     const p = r.player;
     ctx.beginPath(); ctx.ellipse(p.x, elevY(p.x, p.y) + 13, 24, 11, 0, 0, Math.PI * 2); ctx.fill();
     for (const wt of WORLD_TREES) {
-      if (wt.x < camX - 140 || wt.x > camX + vw + 140 || wt.y < camY - 140 || wt.y > camY + vh + 140) continue;
+      if (wt.x < camX - 140 || wt.x > camX + viewW + 140 || wt.y < camY - 140 || wt.y > camY + viewH + 140) continue;
       ctx.beginPath(); ctx.ellipse(wt.x, elevY(wt.x, wt.y) + 10, 42, 18, 0, 0, Math.PI * 2); ctx.fill();
     }
     for (const tr of r.trees) {
+      if (tr.x < camX - 80 || tr.x > camX + viewW + 80 || tr.y < camY - 80 || tr.y > camY + viewH + 80) continue;
       ctx.beginPath(); ctx.ellipse(tr.x, elevY(tr.x, tr.y) + 11, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
     }
     for (const e of r.enemies) {
+      if (e.x < camX - 100 || e.x > camX + viewW + 100 || e.y < camY - 100 || e.y > camY + viewH + 100) continue;
       ctx.beginPath(); ctx.ellipse(e.x, elevY(e.x, e.y) + e.r * 0.72, e.r * 1.12, e.r * 0.52, 0, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 5. Y-Sorted 2.5D Pixel Entity Queue
+    // 5. Y-Sorted 2.5D Pixel Entity Queue (strictly viewport culled)
     const queue = [];
     for (const wt of WORLD_TREES) {
-      if (wt.x >= camX - 120 && wt.x <= camX + vw + 120 && wt.y >= camY - 140 && wt.y <= camY + vh + 140)
+      if (wt.x >= camX - 120 && wt.x <= camX + viewW + 120 && wt.y >= camY - 140 && wt.y <= camY + viewH + 140)
         queue.push({ y: wt.y, kind: 'wtree', ref: wt });
     }
     for (const wb of WORLD_BOULDERS) {
-      if (wb.x >= camX - 80 && wb.x <= camX + vw + 80 && wb.y >= camY - 80 && wb.y <= camY + vh + 80)
+      if (wb.x >= camX - 80 && wb.x <= camX + viewW + 80 && wb.y >= camY - 80 && wb.y <= camY + viewH + 80)
         queue.push({ y: wb.y, kind: 'boulder', ref: wb });
     }
-    for (const d of r.drops) queue.push({ y: d.y, kind: 'drop', ref: d });
-    for (const ru of r.runes) queue.push({ y: ru.y, kind: 'rune', ref: ru });
-    for (const tr of r.trees) queue.push({ y: tr.y, kind: 'chest', ref: tr });
-    for (const e of r.enemies) queue.push({ y: e.y, kind: 'enemy', ref: e });
-    for (const a of r.afterimages) queue.push({ y: a.y - 1, kind: 'afterimage', ref: a });
+    for (const d of r.drops) {
+      if (d.x >= camX - 60 && d.x <= camX + viewW + 60 && d.y >= camY - 60 && d.y <= camY + viewH + 60)
+        queue.push({ y: d.y, kind: 'drop', ref: d });
+    }
+    for (const ru of r.runes) {
+      if (ru.x >= camX - 60 && ru.x <= camX + viewW + 60 && ru.y >= camY - 60 && ru.y <= camY + viewH + 60)
+        queue.push({ y: ru.y, kind: 'rune', ref: ru });
+    }
+    for (const tr of r.trees) {
+      if (tr.x >= camX - 80 && tr.x <= camX + viewW + 80 && tr.y >= camY - 80 && tr.y <= camY + viewH + 80)
+        queue.push({ y: tr.y, kind: 'chest', ref: tr });
+    }
+    for (const e of r.enemies) {
+      if (e.x >= camX - 120 && e.x <= camX + viewW + 120 && e.y >= camY - 120 && e.y <= camY + viewH + 120)
+        queue.push({ y: e.y, kind: 'enemy', ref: e });
+    }
+    for (const a of r.afterimages) {
+      if (a.x >= camX - 80 && a.x <= camX + viewW + 80 && a.y >= camY - 80 && a.y <= camY + viewH + 80)
+        queue.push({ y: a.y - 1, kind: 'afterimage', ref: a });
+    }
     if (r.ward) queue.push({ y: r.ward.y, kind: 'ward', ref: r.ward });
     queue.push({ y: p.y, kind: 'hero', ref: p });
     queue.sort((a, b) => a.y - b.y);
@@ -4535,9 +4625,13 @@
         } else if (d.type === 'mana') {
           const pulse = 1 + Math.sin(t * 7 + d.x) * 0.16;
           // Bright vertical beacon & pulsing ring so Mana Orbs stand out across the map!
-          const beam = ctx.createLinearGradient(0, -44, 0, 10);
-          beam.addColorStop(0, 'rgba(56, 189, 248, 0)'); beam.addColorStop(1, 'rgba(56, 189, 248, 0.42)');
-          ctx.fillStyle = beam; ctx.fillRect(-7, -44, 14, 52);
+          if (!isMobile) {
+            const beam = ctx.createLinearGradient(0, -44, 0, 10);
+            beam.addColorStop(0, 'rgba(56, 189, 248, 0)'); beam.addColorStop(1, 'rgba(56, 189, 248, 0.42)');
+            ctx.fillStyle = beam; ctx.fillRect(-7, -44, 14, 52);
+          } else {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.24)'; ctx.fillRect(-5, -36, 10, 42);
+          }
           ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.ellipse(0, 6, 19 * pulse, 10 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'; ctx.beginPath(); ctx.arc(0, -2, 18, 0, Math.PI * 2); ctx.fill();
@@ -4549,9 +4643,13 @@
           ctx.fillStyle = '#7dd3fc'; ctx.fillText('+MP', 0, -20);
         } else if (d.type === 'tango') {
           const pulse = 1 + Math.sin(t * 7 + d.y) * 0.16;
-          const beam = ctx.createLinearGradient(0, -44, 0, 10);
-          beam.addColorStop(0, 'rgba(74, 222, 128, 0)'); beam.addColorStop(1, 'rgba(74, 222, 128, 0.42)');
-          ctx.fillStyle = beam; ctx.fillRect(-7, -44, 14, 52);
+          if (!isMobile) {
+            const beam = ctx.createLinearGradient(0, -44, 0, 10);
+            beam.addColorStop(0, 'rgba(74, 222, 128, 0)'); beam.addColorStop(1, 'rgba(74, 222, 128, 0.42)');
+            ctx.fillStyle = beam; ctx.fillRect(-7, -44, 14, 52);
+          } else {
+            ctx.fillStyle = 'rgba(74, 222, 128, 0.24)'; ctx.fillRect(-5, -36, 10, 42);
+          }
           ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.ellipse(0, 6, 19 * pulse, 10 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = 'rgba(34, 197, 94, 0.38)'; ctx.beginPath(); ctx.arc(0, -2, 19, 0, Math.PI * 2); ctx.fill();
@@ -4568,9 +4666,13 @@
         const ru = item.ref;
         const ry = ru.y - 6 + Math.sin(t * 5) * 4;
         ctx.save();
-        const grd = ctx.createRadialGradient(ru.x, ry, 2, ru.x, ry, 26);
-        grd.addColorStop(0, ru.color); grd.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(ru.x, ry, 26, 0, Math.PI * 2); ctx.fill();
+        if (!isMobile) {
+          const grd = ctx.createRadialGradient(ru.x, ry, 2, ru.x, ry, 26);
+          grd.addColorStop(0, ru.color); grd.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(ru.x, ry, 26, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.globalAlpha = 0.28; ctx.fillStyle = ru.color; ctx.beginPath(); ctx.arc(ru.x, ry, 22, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        }
         ctx.fillStyle = ru.color; ctx.strokeStyle = '#090b10'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(ru.x, ry - 15); ctx.lineTo(ru.x + 12, ry); ctx.lineTo(ru.x, ry + 15); ctx.lineTo(ru.x - 12, ry); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ru.short, ru.x, ry + 4);
@@ -4994,9 +5096,10 @@
     ctx.restore();
 
     // 10. Screen-Space Damage Vignette
-    // Live Tactical Minimap (4 biomes, 12 plateaus, squad teammates, bosses & player)
+    // Live Tactical Minimap (throttled ~10 Hz to save mobile CPU/GPU)
+    r._mmFrame = ((r._mmFrame || 0) + 1) % 6;
     const mmC = document.getElementById('minimapCanvas');
-    if (mmC && screen === 'WAVE') {
+    if (mmC && screen === 'WAVE' && r._mmFrame === 0) {
       const mg = mmC.getContext('2d');
       const mw = mmC.width, mh = mmC.height;
       const sc = mw / ARENA_W;
@@ -5044,8 +5147,8 @@
       ctx.fillStyle = grad; ctx.fillRect(0, 0, vw, vh);
     }
 
-    // 11. Compact Circular Multi-Biome Pixel Minimap
-    if (screen === 'WAVE') {
+    // 11. Compact Circular Multi-Biome Pixel Minimap (disabled because HUD minimapCanvas already renders it)
+    if (false && screen === 'WAVE') {
       const mr = 46, mx = 62, my = vh - 66;
       ctx.save();
       ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.clip();
@@ -6221,8 +6324,22 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  const zoomBtn = document.getElementById('zoomToggleBtn');
+  if (zoomBtn) {
+    zoomBtn.addEventListener('click', () => {
+      zoomMode = zoomMode === 'auto' ? 'far' : (zoomMode === 'far' ? 'near' : 'auto');
+      updateCamZoom();
+      zoomBtn.textContent = zoomMode === 'auto' ? '🔍 خودکار' : (zoomMode === 'far' ? '🔍 دور' : '🔍 نزدیک');
+    });
+  }
+
   window.onload = () => {
     resize();
+    if (isMobile && typeof manualAim !== 'undefined') {
+      manualAim = false;
+      const ab = document.getElementById('aimToggleBtn');
+      if (ab) ab.textContent = '🎯 خودکار';
+    }
     renderMenu();
     lastTime = performance.now();
     if (rafId) cancelAnimationFrame(rafId);
