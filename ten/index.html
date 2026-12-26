@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c273b">
+<title>DOTATO • BLADEFALL | Moonforge 10</title>
+<link rel="stylesheet" href="./styles.css">
+
+<link rel="stylesheet" href="./moon.css"></head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- IN-WAVE HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top-left">
+    <div class="bar-wrap">
+      <div id="hpFill" class="bar-fill bar-hp" style="width:100%"></div>
+      <div id="hpText" class="bar-text">100 / 100</div>
+    </div>
+    <div class="bar-wrap sm">
+      <div id="xpFill" class="bar-fill bar-xp" style="width:0%"></div>
+      <div id="xpText" class="bar-text">LV. 1</div>
+    </div>
+    <div class="bar-wrap sm">
+      <div id="mpFill" class="bar-fill bar-mp" style="width:100%"></div>
+      <div id="mpText" class="bar-text">100 / 100 MP</div>
+    </div>
+    <div class="gold-row">
+      <div class="gold-pill"><span>◆</span><span id="goldText">0</span></div>
+      <div id="bagPill" class="bag-pill hidden">+0</div>
+      <div id="aegisPill" class="aegis-pill hidden">AEGIS</div>
+    </div>
+  </div>
+
+  <div class="hud-top-center">
+    <div id="waveLabel" class="wave-label">موج ۱ / ۲۰</div>
+    <div id="biomeBadge" style="font-size:11px;font-weight:800;color:#d1fae5;background:rgba(15,23,42,0.78);border:2px solid #0a0b0e;border-radius:999px;padding:1px 10px;">🌲 جنگل رابیت</div>
+    <div id="waveTimer" class="wave-timer">20</div>
+    <div id="bossBarWrap">
+      <div id="bossName" class="boss-name">ROSHAN — نگهبان آرنا</div>
+      <div class="bar-wrap sm">
+        <div id="bossHpFill" class="bar-fill bar-hp" style="width:100%"></div>
+        <div id="bossHpText" class="bar-text"></div>
+      </div>
+    </div>
+    <div id="runeBanner" class="rune-banner"></div>
+  </div>
+
+  <div class="hud-top-right"><button id="tools" class="b-btn hud-mini-btn" onclick="this.parentElement.classList.toggle('expand')">⚙</button>
+    <button id="orbitToggleBtn" class="b-btn hud-mini-btn" title="نمایش/مخفی سلاح‌های شناور دور هیرو">⚔️ نوار پایین</button>
+    <button id="fsToggleBtn" class="b-btn hud-mini-btn" title="تمام‌صفحه (حذف نوار مرورگر)">⛶</button>
+    <button id="zoomToggleBtn" class="b-btn hud-mini-btn" title="تغییر زوم دوربین">🔍 خودکار</button>
+    <button id="aimToggleBtn" class="b-btn hud-mini-btn" title="تغییر نشانه خودکار/دستی">🎯 دستی</button>
+    <button id="muteBtn" class="b-btn hud-mini-btn" title="قطع/وصل صدا">🔊</button>
+    <button id="pauseBtn" class="b-btn hud-mini-btn" title="توقف">⏸</button>
+  </div>
+
+  <!-- Dota 2 Active Skills -->
+  <div id="skillBar" class="skill-bar"></div>
+  <!-- Bottom-Right Weapon Loadout Dock -->
+  <div id="weaponDock" class="weapon-dock"></div>
+  <!-- Bottom-Left Live Tactical Minimap -->
+  <div id="minimapWrap" class="minimap-wrap"><canvas id="minimapCanvas" width="132" height="132"></canvas></div>
+  <!-- Non-blocking Left-Corner Live Level-Up Panel (No Pause!) -->
+  <div id="liveLevelUpBar" class="live-lvl-bar hidden">
+    <div class="live-lvl-hdr">
+      <span>⬆️ ارتقای سطح <span id="liveLvlNum">2</span></span>
+      <span id="liveLvlQueue" style="background:rgba(74,222,128,0.2);padding:1px 6px;border-radius:6px;font-size:10px;">×1</span>
+    </div>
+    <div id="liveLvlOptions" style="display:flex;flex-direction:column;gap:4px;"></div>
+  </div>
+  <!-- Compact 6-Slot Dota 2 Items Strip -->
+  <div id="hudItemsBar" class="hud-items-bar"></div>
+</div>
+
+<!-- TITLE / BRAWL STARS × FORTNITE GAME LOBBY (v9.1) -->
+<div id="menuOverlay" class="overlay v91-lobby-overlay">
+  <div class="v91-lobby">
+    <!-- TOP BAR -->
+    <div class="v91-topbar">
+      <div class="v91-profile-pill">
+        <div class="v91-avatar-badge">◈</div>
+        <div>
+          <div class="v91-brand-title">DOTATO <span>BLADEFALL</span></div>
+          <div style="font-size:11px;color:#94a3b8;display:flex;gap:8px;align-items:center;">
+            <span id="v91CampProgress">🗺️ داستانی: مرحله ۱ / ۱۰۰</span>
+            <span>•</span>
+            <span id="recordBadge">🏆 بهترین موج: 0</span>
+          </div>
+        </div>
+      </div>
+      <div class="v91-top-right">
+        <div class="v91-coin-pill" title="سکه داخل بازی برای خرید اسکین">
+          <span>🪙</span>
+          <span id="v91CoinCount">500</span>
+          <button id="v91OpenCoinShopBtn" class="v91-coin-plus" title="خرید سکه">+</button>
+        </div>
+        <span id="squadDiffBadge" class="v91-ver-pill" style="color:#fde047;">👤 تک‌نفره</span>
+        <button id="quality" title="کیفیت گرافیک">AUTO</button>
+        <button id="menuMuteBtn" class="b-btn" style="padding:6px 10px;font-size:12px;">🔊</button>
+      </div>
+    </div>
+
+    <!-- BODY: LEFT NAV + CENTER 4-PLAYER PODIUM STAGE -->
+    <div class="v91-body">
+      <div class="v91-nav-rail">
+        <button class="v91-nav-btn active" id="navLobbyBtn" data-tab="lobby">
+          <svg viewBox="0 0 24 24" width="27" height="27" stroke="#79f4ff" fill="#79f4ff" stroke-linejoin="round" stroke-width="1.8"><path d="M3 21V9l4 3V6l5-4 5 4v6l4-3v12h-7v-5h-4v5z"/></svg><span>لابی</span>
+        </button>
+        <button class="v91-nav-btn" id="navHeroesBtn" data-tab="heroes">
+          <svg viewBox="0 0 24 24" width="27" height="27" stroke="#a897ff" fill="#a897ff" stroke-linejoin="round" stroke-width="1.8"><path d="M3 13V8l4-5h10l4 5v5l-3 8-4 1v-9l5-3-7 1-7-1 5 3v9l-4-1z"/></svg><span>هیروها</span>
+        </button>
+        <button class="v91-nav-btn camp-btn" id="navCampaignBtn" data-tab="campaign">
+          <svg viewBox="0 0 24 24" width="27" height="27" stroke="#89f7b2" fill="none" stroke-linejoin="round" stroke-width="1.8"><path d="M1 6l7-4 8 4 7-4v16l-7 4-8-4-7 4z M8 4v12M16 8v12"/></svg><span>داستان</span>
+        </button>
+        <button class="v91-nav-btn shop-btn" id="navShopBtn" data-tab="shop">
+          <svg viewBox="0 0 24 24" width="27" height="27" stroke="#ffcf56" fill="#ffcf56" stroke-linejoin="round" stroke-width="1.8"><path d="M2 10V6l4-3h12l4 3v4h-7V8H9v2z M2 12h7v3h6v-3h7v9H2z"/></svg><span>فروشگاه</span>
+        </button>
+        <button class="v91-nav-btn" id="inviteBtn" data-tab="online">
+          <svg viewBox="0 0 24 24" width="27" height="27" stroke="#65c0ff" fill="none" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 .01 0 M3 10h6l2 4-3 4v2 M16 4v4l-3 3 5 1 3 4"/></svg><span>آنلاین</span>
+        </button>
+      </div>
+
+      <div class="v91-stage-wrap">
+        <!-- 4-PLAYER FORTNITE / BRAWL STARS SQUAD PODIUM -->
+        <div class="portal"></div><div id="squadSlots" class="v91-podium-row"></div>
+        <!-- Quick Hero Switch Strip -->
+        <div id="v91QuickHeroes" class="v91-quick-hero-strip"></div>
+        <!-- Stage / Mode Briefing Banner -->
+        <div id="v91LobbyBanner" style="margin-top:8px;max-width:680px;width:100%;background:rgba(15,23,42,0.82);border:2px solid #334155;border-radius:12px;padding:7px 14px;font-size:12px;color:#cbd5e1;text-align:center;"></div>
+
+        <!-- PANEL: HEROES & SKILLS -->
+        <div id="v91PanelHeroes" class="v91-panel-screen hidden">
+          <div class="v91-panel-head">
+            <div style="font-size:18px;font-weight:900;color:#38bdf8;">🦸 انتخاب هیرو و اسکین فعال</div>
+            <button class="b-btn red" id="closeHeroesPanelBtn" style="padding:6px 14px;font-size:12px;">بازگشت به لابی</button>
+          </div>
+          <div class="v91-panel-scroll">
+            <div id="heroGrid" class="hero-grid" style="margin-bottom:12px;"></div>
+            <div id="heroDetailBar" class="hero-detail-bar"></div>
+          </div>
+        </div>
+
+        <!-- PANEL: 100-STAGE CAMPAIGN MAP -->
+        <div id="v91PanelCampaign" class="v91-panel-screen hidden">
+          <div class="v91-panel-head">
+            <div>
+              <div style="font-size:18px;font-weight:900;color:#c084fc;">نقشهٔ نبرد</div>
+              <div style="font-size:11px;color:#94a3b8;">هر مرحله موج‌ها سخت‌تر، دشمنان عجیب‌تر و جایزه سکه بیشتر می‌شود!</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="b-btn gold" id="v91UnlockAllBtn" style="padding:6px 10px;font-size:11px;" title="برای تست سریع همه مراحل">تست: باز کردن</button>
+              <button class="b-btn red" id="closeCampPanelBtn" style="padding:6px 14px;font-size:12px;">بازگشت</button>
+            </div>
+          </div>
+          <div id="v91ChapterTabs" class="v91-chapter-tabs"></div>
+          <div class="v91-panel-scroll">
+            <div id="v91StageGrid" class="v91-stage-grid"></div>
+          </div>
+        </div>
+
+        <!-- PANEL: SKIN SHOP & COIN STORE -->
+        <div id="v91PanelShop" class="v91-panel-screen hidden">
+          <div class="v91-panel-head">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div style="font-size:18px;font-weight:900;color:#facc15;">خزانه</div>
+              <div class="pill-group" id="v91ShopSubTabs">
+                <button class="pill-opt active" data-shoptab="skins">اسکین</button>
+                <button class="pill-opt" data-shoptab="coins">سکه (تستی)</button>
+              </div>
+            </div>
+            <button class="b-btn red" id="closeShopPanelBtn" style="padding:6px 14px;font-size:12px;">بازگشت</button>
+          </div>
+          <div id="v91ShopHeroFilter" class="v91-chapter-tabs"></div>
+          <div class="v91-panel-scroll">
+            <div id="v91ShopSkinsGrid" class="v91-shop-grid"></div>
+            <div id="v91ShopCoinsWrap" class="hidden">
+              <div style="background:rgba(250,204,21,0.1);border:2px solid #eab308;border-radius:12px;padding:10px 14px;font-size:12px;color:#fef08a;margin-bottom:10px;">
+                💎 <b>فروشگاه سکه درون‌برنامه‌ای (نسخه تست):</b> سکه داخل بازی هم از طریق تکمیل مراحل داستانی و سوروایول به دست می‌آید و هم می‌توانید بسته‌های زیر را برای تست فوری خرید اسکین فعال کنید.
+              </div>
+              <div id="v91IapGrid" class="v91-iap-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM ACTION BAR -->
+    <div class="v91-bottombar">
+      <div class="v91-mode-switch">
+        <button id="v91ModeCampBtn" class="v91-mode-card active">
+          <span style="font-size:24px;">🗺️</span>
+          <div>
+            <div style="font-size:13px;font-weight:900;color:#e9d5ff;" id="v91ModeCampTitle">بخش داستانی: مرحله ۱</div>
+            <div style="font-size:11px;color:#94a3b8;" id="v91ModeCampSub">کلیک برای انتخاب از ۱۰۰ مرحله</div>
+          </div>
+        </button>
+        <button id="v91ModeSurvBtn" class="v91-mode-card">
+          <span style="font-size:24px;">⚔️</span>
+          <div>
+            <div style="font-size:13px;font-weight:900;color:#86efac;">بقای انفرادی</div>
+            <div style="font-size:11px;color:#94a3b8;" id="v91ModeSurvSub">۲۰ موج • Danger 0</div>
+          </div>
+        </button>
+        <div id="v91SurvivalSettings" class="v91-survival-bar hidden">
+          <div class="pill-group" id="modePills">
+            <button class="pill-opt" data-waves="10">۱۰ موج</button>
+            <button class="pill-opt active" data-waves="20">۲۰ موج</button>
+            <button class="pill-opt" data-waves="50">۵۰ موج</button>
+          </div>
+          <div class="pill-group" id="dangerPills">
+            <button class="pill-opt active" data-danger="0">D0</button>
+            <button class="pill-opt" data-danger="1">D1</button>
+            <button class="pill-opt" data-danger="2">D2</button>
+            <button class="pill-opt" data-danger="3">D3</button>
+          </div>
+        </div>
+      </div>
+      <button id="startRunBtn" class="v91-play-btn">⚔️ بازی!</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIMULATED IN-APP PURCHASE MODAL (v9.1) -->
+<div id="v91IapOverlay" class="overlay hidden" style="z-index:60;">
+  <div class="b-card modal-box" style="max-width:380px;text-align:center;">
+    <div style="font-size:22px;font-weight:900;color:#facc15;">💎 خرید آزمایشی • بدون پرداخت</div>
+    <div id="v91IapModalDesc" style="margin:14px 0;font-size:13px;color:#e2e8f0;line-height:1.7;"></div>
+    <div style="display:flex;justify-content:center;gap:10px;">
+      <button id="v91IapConfirmBtn" class="b-btn green">✅ تایید و دریافت سکه</button>
+      <button id="v91IapCancelBtn" class="b-btn red">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<!-- CRATE OPENING MODAL -->
+<div id="crateOverlay" class="overlay hidden">
+  <div class="b-card modal-box">
+    <div style="font-size:22px;font-weight:900;color:#facc15;">📦 صندوقچه تدارکات (Supply Crate)</div>
+    <div id="crateRemaining" style="font-size:12px;color:#9ca3af;margin-top:2px;"></div>
+    <div id="crateBody" style="margin:16px auto;max-width:340px;"></div>
+    <div style="display:flex;justify-content:center;gap:10px;">
+      <button id="crateTakeBtn" class="b-btn green">✅ برداشتن آیتم</button>
+      <button id="crateRecycleBtn" class="b-btn gold">♻️ فروش برای طلا</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL-UP MODAL -->
+<div id="levelUpOverlay" class="overlay hidden">
+  <div class="b-card modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:22px;font-weight:900;color:#4ade80;">⬆️ ارتقای سطح! (Level Up)</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="lvlUpLeft" class="bag-pill">۱ ارتقا باقی‌مانده</span>
+        <span id="lvlGold" class="gold-pill" style="font-size:14px;">◆ 0</span>
+        <button id="lvlRerollBtn" class="b-btn gold">🎲 ری‌رول</button>
+      </div>
+    </div>
+    <div id="upgradeGrid" class="upgrade-grid"></div>
+  </div>
+</div>
+
+<!-- SHOP SCREEN -->
+<div id="shopOverlay" class="overlay hidden">
+  <div class="b-card shop-layout">
+    <div>
+      <div class="shop-top-bar">
+        <div>
+          <span id="shopTitle" style="font-size:22px;font-weight:900;">فروشگاه (موج ۱ تکمیل شد)</span>
+          <span id="harvestNote" style="font-size:12px;color:#4ade80;margin-right:8px;"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="gold-pill"><span>◆</span><span id="shopGoldText">0</span></div>
+          <button id="shopRerollBtn" class="b-btn gold">🎲 ری‌رول (2)</button>
+        </div>
+      </div>
+
+      <div class="shop-filter-bar" id="shopFilterBar">
+        <button class="shop-tab active" data-cat="upgrades">⚔️ ارتقایی (Upgrades)</button>
+        <button class="shop-tab" data-cat="basic">🧱 پایه (Basics)</button>
+        <button class="shop-tab" data-cat="combo">🔥 کمبوی هیرو</button>
+        <button class="shop-tab" data-cat="carry">🗡️ کری</button>
+        <button class="shop-tab" data-cat="tank">🛡️ تانک</button>
+        <button class="shop-tab" data-cat="magic">⚡ جادو</button>
+        <button class="shop-tab" data-cat="all">✨ همه (۸۰)</button>
+        <button class="shop-tab" data-cat="weapons">🔫 سلاح‌ها (جدا از ۶ اسلات)</button>
+        <input id="shopSearchInput" class="net-input" style="margin-right:auto;width:125px;padding:4px 8px;font-size:11px;" placeholder="🔍 جستجوی آیتم...">
+      </div>
+      <div id="shopCards" class="dota-shop-grid"></div>
+      <div id="shopInspector" class="dota-inspector"></div>
+
+      <div class="weapons-panel" style="margin-top:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+          <div style="font-size:12.5px;font-weight:900;color:#facc15;">🎒 ۶ اسلات آیتم Dota 2 شما (<span id="itemCountText">0</span> / 6)</div>
+          <div style="font-size:10.5px;color:#94a3b8;">روی هر اسلات بزنید تا جزئیات یا فروش (۵۰٪) باز شود</div>
+        </div>
+        <div id="ownedItemsStrip" class="dota-inv-grid"></div>
+        <div id="itemSlotActionBar" class="weapon-action-bar hidden"></div>
+      </div>
+
+      <div class="weapons-panel" style="margin-bottom:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+          <div style="font-size:12px;font-weight:900;color:#d1d5db;">⚔️ سلاح هیرو (<span id="weaponCountText">1</span> / 6 — جدا از اسلات آیتم)</div>
+          <div style="font-size:10.5px;color:#9ca3af;">۲ سلاح هم‌نام = ارتقا به Tier بالاتر</div>
+        </div>
+        <div id="weaponsGrid" class="weapons-grid"></div>
+        <div id="weaponActionBar" class="weapon-action-bar hidden"></div>
+        <div id="setTags" class="set-tags"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="stats-sidebar">
+        <div style="font-size:13px;font-weight:900;text-align:center;margin-bottom:4px;color:#facc15;">آمار هیرو (Stats)</div>
+        <div id="dotaAttrsRow" class="dota-attrs-row"></div>
+        <div id="statsList"></div>
+      </div>
+      <button id="nextWaveBtn" class="b-btn green" style="padding:14px;font-size:17px;width:100%;">▶ رفتن به موج ۲</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="b-card modal-box" style="max-width:380px;">
+    <div style="font-size:24px;font-weight:900;margin-bottom:14px;">⏸ توقف بازی</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button id="resumeBtn" class="b-btn green">▶ ادامه نبرد</button>
+      <button id="pauseAimBtn" class="b-btn blue">🎯 حالت نشانه: دستی (ماوس)</button>
+      <button id="quitToMenuBtn" class="b-btn red">🏠 بازگشت به منوی اصلی</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER / VICTORY MODAL -->
+<div id="endOverlay" class="overlay hidden">
+  <div class="b-card modal-box" style="max-width:460px;">
+    <div id="endTitle" style="font-size:28px;font-weight:900;margin-bottom:6px;"></div>
+    <div id="endSubtitle" style="font-size:14px;color:#9ca3af;margin-bottom:14px;"></div>
+    <div id="endStats" class="b-card" style="background:#16181f;padding:12px;margin-bottom:16px;text-align:right;font-size:13px;line-height:1.8;"></div>
+    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+      <button id="endlessBtn" class="b-btn gold hidden">♾️ ادامه در حالت بی‌پایان (Endless)</button>
+      <button id="restartBtn" class="b-btn green">🔄 بازی مجدد</button>
+      <button id="endMenuBtn" class="b-btn">🏠 انتخاب هیرو</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="inviteOverlay" class="overlay hidden" style="z-index:60;">
+  <div class="b-card" style="max-width:480px;width:94%;padding:18px;text-align:right;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="font-size:16px;font-weight:900;color:#facc15;">تیم آنلاین • ۲ تا ۴ بازیکن</div>
+      <button id="closeInviteBtn" class="b-btn" style="padding:4px 10px;font-size:12px;">✕</button>
+    </div>
+    <div id="netStatusText" style="font-size:12px;color:#93c5fd;background:rgba(15,23,42,0.85);border:1.5px solid #1e3a5f;border-radius:9px;padding:7px 10px;margin-bottom:10px;">
+      آماده اتصال — برای بازی با دوستت روی دو سیستم جدا، هر دو فایل HTML بازی را در مرورگر باز کنید.
+    </div>
+
+    <div style="background:#141a27;border:2px solid #263147;border-radius:11px;padding:10px;margin-bottom:10px;">
+      <div style="font-size:12px;font-weight:900;color:#4ade80;margin-bottom:6px;">۱. میزبانی اتاق (Host) — ساخت کد برای رفیقت</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div id="roomCodeBox" style="font-family:Inter,monospace;font-size:17px;font-weight:900;letter-spacing:2px;background:#0f172a;border:2px solid #38bdf8;border-radius:9px;padding:5px 12px;color:#38bdf8;">DOTA-4829</div>
+        <button id="hostRoomBtn" class="b-btn primary" style="padding:6px 12px;font-size:12px;">🌐 باز کردن اتاق آنلاین</button>
+        <button id="copyRoomBtn" class="b-btn" style="padding:6px 10px;font-size:12px;">📋 کپی کد</button>
+      </div>
+    </div>
+
+    <div style="background:#141a27;border:2px solid #263147;border-radius:11px;padding:10px;margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:900;color:#38bdf8;margin-bottom:6px;">۲. پیوستن به اتاق رفیقت (Join)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="joinNameInput" class="net-input" style="width:110px;" placeholder="نام شما" value="رفیق">
+        <input id="joinCodeInput" class="net-input" style="flex:1;min-width:130px;direction:ltr;text-transform:uppercase;" placeholder="DOTA-1234">
+        <button id="joinRoomBtn" class="b-btn" style="background:#0284c7;color:#fff;padding:6px 12px;font-size:12px;">🔗 اتصال</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+      <button id="fillSquadBtn" class="b-btn" style="padding:7px 12px;font-size:12px;">🤖 تکمیل اسلات‌های خالی با بات</button>
+      <span style="font-size:11px;color:#94a3b8;">ارتباط مستقیم P2P (WebRTC)</span>
+    </div>
+  </div>
+</div>
+
+<div id="talentOverlay" class="overlay hidden" style="z-index:55;">
+  <div class="b-card" style="max-width:660px;width:94%;padding:18px;text-align:center;">
+    <div style="font-size:19px;font-weight:900;color:#4ade80;">⬆️ لول آپ! (سطح <span id="talentLvNum">2</span>)</div>
+    <div id="talentSubtitle" style="font-size:12px;color:#cbd5e1;margin-top:4px;">یک ارتقای اسکیل یا قابلیت اختصاصی هیرو انتخاب کنید</div>
+    <div id="talentGrid" class="talent-grid"></div>
+  </div>
+</div>
+<script src="./game.js"></script>
+
+
+
+</body>
+</html>

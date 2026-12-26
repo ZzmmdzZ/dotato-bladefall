@@ -1,0 +1,19 @@
+<div id="shopOverlay" class="overlay hidden">
+ <main id="market">
+  <header><strong id="shopTitle"></strong><b id="harvestNote"></b><div id="treasury"><i>●</i> <b id="shopGoldText"></b></div><button id="shopRerollBtn" hidden></button><button id="statsToggle">آمار</button><button id="nextWaveBtn" class="b-btn green"></button></header>
+  <section id="browse">
+   <div class="shop-filter-bar" id="shopFilterBar">
+    <button class="shop-tab" data-cat="combo">پیشنهادی</button><button class="shop-tab" data-cat="basic">پایه</button><button class="shop-tab" data-cat="upgrades">ترکیبی</button><button class="shop-tab" data-cat="weapons">سلاح</button><button class="shop-tab" data-cat="all">همه</button>
+    <button class="shop-tab" data-cat="carry">کری</button><button class="shop-tab" data-cat="tank">تانک</button><button class="shop-tab" data-cat="magic">جادو</button>
+   </div>
+   <div class="searchline"><input type="search" id="shopSearchInput" placeholder="جستجوی آیتم…"><button id="rewind" title="بازگرداندن آخرین خرید آیتم">↶ لغو خرید</button></div>
+   <div id="shopCards" class="dota-shop-grid"></div>
+  </section>
+  <section id="craft"><div id="shopInspector" class="dota-inspector"></div><div id="marketTray"><button id="markItem"></button><button id="quickTarget"></button><button id="quickStep"></button></div></section>
+  <section id="belts">
+   <div class="gearbelt"><b>کیف <span id="itemCountText"></span>/۶</b><div id="ownedItemsStrip" class="dota-inv-grid"></div><div id="itemSlotActionBar" class="weapon-action-bar hidden"></div></div>
+   <div class="armbelt"><b>سلاح <span id="weaponCountText"></span>/۶</b><div id="weaponsGrid" class="weapons-grid"></div><div id="weaponActionBar" class="weapon-action-bar hidden"></div></div>
+  </section>
+  <aside id="moreStats"><button id="statsClose">بازگشت</button><h3>مشخصات هیرو</h3><div id="setTags" class="set-tags"></div><div id="dotaAttrsRow" class="dota-attrs-row"></div><div id="statsList"></div></aside>
+ </main>
+</div>

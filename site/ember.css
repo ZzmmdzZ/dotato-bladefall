@@ -1,0 +1,131 @@
+/* Emberwild / Atelier 11 */
+#shopOverlay{background:#09131e;align-items:center;justify-content:center;padding:var(--top) env(safe-area-inset-right) var(--bt) env(safe-area-inset-left);overflow:hidden}
+#market{--edge:#365461;--sun:#ffce68;--green:#76edb7;display:grid;width:min(100%,1160px);height:min(100%,875px);padding:8px;gap:7px;grid-template:'head head' 50px 'rack forge' minmax(0,1fr) 'belt belt' 66px / 46fr 54fr;overflow:hidden;background:radial-gradient(ellipse at top left,#2b4e53,#12212e 48%,#101524);color:#fff6d7;position:relative;isolation:isolate}
+#market *{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:#517083 transparent}
+#market>header{grid-area:head;display:flex;align-items:center;gap:8px;font-size:16px;padding-inline:5px;border-bottom:1px solid #bc855477;padding-bottom:5px}
+#market button,#market input{font:800 13px/1.22 Vazirmatn,sans-serif;color:#dfecf9;background:#1d3647;border:1px solid #527082;box-shadow:inset 0 2px #ffffff12,0 2px #061220;border-radius:7px;min-height:38px;padding:5px 9px;cursor:pointer}
+#market button:disabled{color:#93a3b4;background:#192535;border-color:#2c414d;box-shadow:none;opacity:.8}
+#market #nextWaveBtn,#market #shopBuySelectedBtn:not(:disabled),#market #quickStep:not(:disabled){position:static;width:auto!important;background:linear-gradient(#76fcd2,#21d39d 52%,#21b48b 53%,#16af87);color:#07212b;box-shadow:0 3px #0a695c,inset 0 1px #edffe9d9;border:1px solid #7efedd;padding:5px 14px!important;white-space:nowrap}
+#market #nextWaveBtn{background:linear-gradient(#fff58a,#ffbb42 58%,#ffa12b 60%);color:#3e1b13;border-color:#ffd67b;box-shadow:inset 0 1px #fff6c3,0 3px #913f28}
+#harvestNote{font-size:11px;color:var(--green)}#treasury{margin-inline-start:auto;direction:ltr;display:flex;align-items:center;gap:6px;font:900 17px system-ui;color:var(--sun)}#treasury i{color:#ffb622;font-size:23px;text-shadow:0 2px #b46118,1px -1px #ffeea3}
+#market #browse,#craft,#belts{border:1px solid var(--edge);border-radius:9px;padding:6px;background:#0b1725c9;box-shadow:inset 0 1px #ffffff19;min-height:0}
+#browse{grid-area:rack;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:6px}
+#market .shop-filter-bar{padding:0 0 3px;gap:4px;margin:0;overflow:auto hidden;scrollbar-width:none;align-items:center;touch-action:pan-x}
+#market .shop-tab{padding:4px 10px;min-height:37px;border:1px solid transparent;color:#ccdbe8;white-space:nowrap}
+#market .shop-tab.active,#market #markItem.lit{background:#654122;color:var(--sun);border-color:#d69236}
+#market .searchline{display:flex;gap:6px}#market input{flex:1;min-height:32px;background:#06131d;border-color:#243c50;box-shadow:inset 0 2px #0004}
+#market #rewind{font-size:12px;min-height:33px;color:#b4c7d7}#market #rewind:disabled{opacity:.5}
+#market #shopCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(61px,1fr));grid-auto-rows:68px;align-content:start;min-height:0;max-height:none!important;padding:4px;gap:6px;margin:0;background:transparent;overflow:auto;border:0;touch-action:pan-y}
+#market .missing{grid-column:1/-1;justify-self:center;color:#ffbf85;align-self:center}
+#market button.dota-item-cell{padding:0;background:linear-gradient(#263846,#0b1520);border:1px solid #677684;border-top-width:2px;display:flex;justify-content:center;gap:4px;align-items:center;border-radius:6px;box-shadow:inset 0 0 0 2px #0d1622,0 3px #020916;position:relative;overflow:visible}
+#market .dota-item-cell .d2-icon{border-radius:3px;transform:scale(1.12);margin-top:3px}
+#market .star{position:absolute;z-index:2;top:-5px;right:-2px;text-shadow:0 2px 2px #151022;font-size:17px;color:var(--sun)}
+#market .dota-cell-price{font:bold 12px/1 system-ui;color:#ffdb72;direction:ltr}
+#market .dota-cell-price.unaffordable{color:#ff907d}
+#market .dota-item-cell.selected,#market .d2-tree-node.focal{border:2px solid var(--sun)!important;background:#49331e;box-shadow:0 0 10px #ffd24f4a,0 3px #6f4624;transform:none}
+#market button.tier-2{border-color:#47c6ff}#market button.tier-3{border-color:#b17dfd}#market button.tier-4{border-color:#fb6785}
+#market #craft{grid-area:forge;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:5px;border-color:#a98046}
+#market #shopInspector{overflow:auto;display:flex;flex-direction:column;margin:0;padding:0 3px;background:transparent;gap:6px;border:none;touch-action:pan-x pan-y;max-height:none;min-height:0}
+#market .dota-insp-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;flex:none}#market .dota-insp-info{flex:1;min-width:130px}
+#market .dota-insp-name{font:900 15px/1.22 system-ui;direction:ltr;text-align:right;margin-bottom:4px}
+#market .dota-insp-desc{font-size:12px;color:#d1deeb;line-height:1.6;font-weight:600}
+#market #shopBuySelectedBtn{min-height:41px;width:auto!important;padding:5px 10px!important;font-size:12px!important;flex:auto}
+#market .receipt{display:flex;gap:5px;justify-content:space-evenly;background:#213548;color:#f0c782;font-size:11px;font-weight:850;line-height:2;border-radius:5px;flex:none}
+#market .receipt span:nth-child(2){color:#6af0b3}
+#market .d2-tree-box{min-height:max-content;display:block;background:radial-gradient(#1c3341,#091522);border:1px solid #304c5e;margin:0;padding:4px 0;box-shadow:inset 0 3px 14px #030a15bf;flex:none;overflow:auto;scrollbar-width:thin}
+#market .roots{padding-block:1px 5px}#market .d2-tree-label{font-size:11px;color:#88cbcd}
+#market .d2-tree-node{width:75px;min-height:59px;padding:4px;gap:1px;flex:none;color:#f0f6ff;border-radius:6px}
+#market .d2-tree-node-name{max-width:100%;font:750 10.5px/1.05 system-ui;margin:2px 0;white-space:normal;overflow:visible;overflow-wrap:normal;text-overflow:clip}
+#market .d2-tree-node-cost{font-size:11px;line-height:1.2}#market .d2-tree-node.owned{background:#133c39;border-color:#42ebae}
+#market .d2-tree-node.focal{width:max-content;min-width:80px}#market .d2-parent-group{padding-top:2px!important}
+#market .d2-branch-item{padding-inline:3px}#market .d2-stem,#market .d2-branch-item:before,#market .d2-branch-item:after,#market .d2-parent-item:before,#market .d2-parent-item:after{background:#62cbcf}
+.noTree{margin:auto;opacity:.7;font-size:13px}
+#marketTray{display:flex;gap:5px;align-items:stretch}#market #marketTray>button{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;min-height:44px;padding:3px!important;white-space:normal;flex:1}
+#market #marketTray>button .d2-icon{flex:none}#market #marketTray>button span{overflow-wrap:anywhere}#market #marketTray small{display:block;font:800 11px/1.3 Vazirmatn}
+#market #markItem{flex:.6;color:#ffdb87}#market #marketTray.empty button:not(#markItem){display:none}#market .empty #markItem{flex:1;min-height:34px}#market .empty #markItem:after{content:' • ذخیره برای موج بعد'}
+#belts{grid-area:belt;position:relative;z-index:4}#belts .gearbelt,#belts .armbelt{display:flex;align-items:center;gap:6px;height:100%;justify-content:center}#belts b{font-size:11px;white-space:nowrap}
+#market #weaponsGrid,#market #ownedItemsStrip{display:grid;width:min(620px,100%);grid-template-columns:repeat(6,1fr);gap:5px;margin:0;direction:ltr}
+#market :is(.dota-inv-slot,.weapon-slot){height:48px!important;overflow:hidden;padding:1px;display:flex;justify-content:center;align-items:center;min-height:0!important;font:800 12px system-ui;background:#122638;border-radius:6px;color:#718d9d}
+#market :is(.dota-inv-slot,.weapon-slot)>div{display:none}#market #belts .armbelt,#market.arms #belts .gearbelt,#market.arms #marketTray{display:none}#market.arms #belts .armbelt{display:flex}
+#market .weapon-action-bar{position:absolute;inset:auto 1px 104%;background:#0c1e30;border:1px solid #977651;margin:0;padding:6px;box-shadow:0 -5px 14px #06101f}
+#market .weapon-action-bar>div:first-child span{display:none}#market #sellOwnedItemBtn{background:#932e44;color:white}#market #moreStats{display:none;position:absolute;inset:5%;background:#102437;border:1px solid #7d999e;border-radius:10px;padding:14px;overflow:auto;z-index:15;box-shadow:0 0 0 100vw #030c18cb}
+#market.showStats #moreStats{display:block}#statsClose{float:left;position:sticky;top:0}#market h3{margin:4px 0 14px}
+@media(max-width:700px) and (orientation:portrait){#market{grid-template:'head' 45px 'rack' minmax(146px,31%) 'forge' minmax(0,1fr) 'belt' 58px / minmax(0,1fr);gap:5px;padding:5px}#market #browse{gap:2px}#market #shopCards{grid-template-columns:repeat(auto-fill,minmax(51px,1fr));grid-auto-rows:58px;gap:5px}#market .dota-item-cell .d2-icon{transform:none;margin-top:0}#market #belts b{display:none}#market .d2-tree-node{width:67px}#market #shopTitle{font-size:13px}#market #harvestNote{display:none}#market header{gap:5px;padding-inline:0}#market .dota-insp-top{gap:6px}#market .dota-insp-top .dota-insp-info{min-width:106px}#market .dota-insp-desc{font-size:11.5px}#market #quickTarget .d2-icon{display:none}#market :is(.dota-inv-slot,.weapon-slot){height:43px!important}}
+@media(orientation:landscape) and (max-height:540px){#market{padding:4px;gap:4px;grid-template:'head head' 43px 'rack forge' minmax(0,1fr) 'belt forge' 53px / 46fr 54fr}#market #browse,#market #belts{padding:3px;gap:3px}#market :is(.dota-inv-slot,.weapon-slot){height:43px!important}#market #belts b{display:none}#market #shopCards{grid-template-columns:repeat(auto-fill,minmax(51px,1fr));grid-auto-rows:58px;gap:6px}#market .dota-item-cell .d2-icon{transform:none;margin-top:0}#market .d2-tree-node{width:67px}#market .dota-insp-top{gap:7px}#market #quickTarget .d2-icon{display:none}#market .d2-tree-node .d2-icon{max-width:36px!important;max-height:27px!important}#market .dota-insp-desc{font-size:11px}#market .dota-insp-info{min-width:100px}#market #shopInspector{gap:4px}}
+#market #shopBuySelectedBtn{flex:0 0 auto;min-width:74px;padding:5px 9px!important}
+#market .dota-insp-info{flex:1 1 108px!important;min-width:100px}#market .dota-insp-name{font-size:14px}
+#market .dota-insp-top{display:grid;grid-template-columns:auto 1fr auto;gap:6px}
+#market .dota-insp-top .d2-icon{max-width:46px!important;max-height:35px!important}#market .dota-insp-desc{direction:ltr;text-align:right;margin:0;line-height:1.5}
+#market .dota-shop-grid .dota-item-cell.tier-2{border-color:#428db7}#market .dota-shop-grid .dota-item-cell.tier-3{border-color:#bc79e0}#market .dota-shop-grid .dota-item-cell.tier-4{border-color:#ec597a}
+#market #shopInspector .d2-tree-node{padding:3px 2px;min-height:55px}#market .d2-tree-node .d2-icon{max-width:36px!important;max-height:27px!important}#market .d2-tree-node .d2-tree-node-name{font-size:10px;line-height:1;white-space:normal}#market .d2-tree-node-cost{margin-top:1px}.d2-tree-box .d2-stem{height:8px}#market .d2-tree-node.focal{flex-direction:row;gap:6px;align-items:center;justify-content:center;min-height:44px!important;padding:4px 6px!important;display:flex;max-width:230px}
+#market .d2-parent-group .d2-tree-node{width:81px}#market .d2-tree-box .d2-tree-label{margin:0}#market #browse,#market #craft{background:#0a1826ee}
+@media(max-width:340px){#market .dota-insp-top>div:first-child{display:none}#market .dota-insp-top{grid-template-columns:1fr auto}#market #shopTitle{font-size:12px!important}#market #shopCards{grid-template-columns:repeat(5,1fr)}#market #markItem{font-size:10px!important}#market #nextWaveBtn{padding-inline:10px!important}}
+@media(orientation:landscape) and (max-height:450px){#market .d2-tree-node .d2-tree-node-name{font-size:9px}#market #craft{padding:5px}#market .dota-insp-top .d2-icon{max-width:40px!important;max-height:30px!important}#market #shopInspector{gap:3px}#market .receipt{line-height:1.5}#market #shopInspector .d2-tree-node:not(.focal){min-height:49px}#market .d2-tree-box .d2-tree-label{display:none}}
+/* Dusk gates */
+:root{--sun:#ffcd62;--in:inset 0 2px #ffebc729,0 3px #090d22}
+.v91-stage-wrap{background:linear-gradient(transparent 61%,#101426b0 92%),url(realm.webp) 49% 50%/cover;image-rendering:pixelated}
+.v91-stage-wrap .portal{display:none}.v91-topbar,.v91-bottombar,.v91-nav-rail{background:linear-gradient(#233149,#131a30 60%,#0d1327);box-shadow:inset 0 1px #e3b26788,inset 0 -1px #a0875aab,0 3px #0b0c20}
+#squadSlots .v91-slot-card .v91-pedestal,#squadSlots .leader .v91-pedestal{background:url(plinth.webp) center/100% 100% no-repeat!important;box-shadow:none!important;border:none!important;border-radius:0!important;opacity:1;height:auto;aspect-ratio:3.55;bottom:-6%;width:89%}
+#squadSlots .leader .v91-pedestal{width:min(100%,81cqh);bottom:-9%}#squadSlots .v91-slot-card.empty .v91-pedestal{bottom:-9%}
+#squadSlots .leader canvas{bottom:0;animation:none;filter:drop-shadow(0 4px 0 #18122866)}
+#squadSlots .leader .v91-slot-tag strong{text-shadow:0 3px #19112c,0 4px #19112c,0 0 8px #331d38;color:#fff7df;-webkit-text-stroke:1px #190e2e}
+#squadSlots .leader .v91-slot-tag span{background:#111426dd;border:1px solid #ffca77;padding:2px 9px;color:#ffe18b}
+#squadSlots .empty .v91-empty-plus{background:linear-gradient(155deg,#547288,#1e2f4c 60%,#192543);color:#ffde84;border:2px solid #ffcf72!important;box-shadow:var(--in),0 0 18px #ffb54b56;bottom:20%;border-radius:9px}
+.v91-topbar #quality,#menuOverlay #menuMuteBtn,.v91-coin-pill{background:linear-gradient(#2c405b,#101c35);border-color:#57657b}
+.v91-nav-rail .v91-nav-btn.active{background:linear-gradient(#694524,#3d2a32);border-color:#e6b669;color:#ffdf9a;box-shadow:inset 0 -3px #bf683921}
+.v91-nav-rail .v91-nav-btn.active svg{color:#ffde81!important}
+#v91QuickHeroes .v91-mini-hero-pill{border-radius:9px;background:linear-gradient(#2d4559,#141932);border-color:#486a7c;box-shadow:0 3px #0b1025,inset 0 2px #acdaee29}
+#v91QuickHeroes .v91-mini-hero-pill.active,#v91QuickHeroes .v91-mini-hero-pill.selected{background:linear-gradient(#cc8940,#6b3424);border-color:#ffe073}
+#menuOverlay .v91-mode-switch .v91-mode-card{background:#16263c;border-color:#466284;border-radius:8px}
+#menuOverlay .v91-mode-switch .v91-mode-card.active{background:linear-gradient(#315658,#1b3548);border-color:#67e8cb;box-shadow:0 3px #0003,inset 0 1px #ffffff28}
+#startRunBtn{border-radius:10px;background:linear-gradient(172deg,#fff5a2,#ffce4b 44%,#ffb82e 45%,#ff9d23 97%);color:#371c16;box-shadow:inset 0 -4px #dd7427,0 4px #100f24,inset 0 2px #fffcda;text-shadow:0 1px #fff7ad;font-weight:1000}
+#hud .hud-top-left{padding:3px 4px;background:#0b1729d6;border:1px solid #6fa4a452;border-radius:8px}
+#hud .hud-top-center{background:#10162eed;border:1px solid #bba76d9c;border-radius:9px;box-shadow:0 3px #060921b8}
+#hud #minimapCanvas{border-color:#c6ad73}#hud .hud-mini-btn{background:linear-gradient(#2e4c68,#101a30);border-color:#466a89}
+.is-mobile #hud .skill-bar .skill-slot{border-radius:13px!important;background:linear-gradient(#21415b,#0b1427);overflow:hidden;border-width:2px!important;box-shadow:0 3px #040b16}
+#v91PanelShop,#v91PanelHeroes,#v91PanelCampaign{background:linear-gradient(#0c182ee8,#13142df2),url(realm.webp) center/cover}
+#v91PanelCampaign .trail:before{image-rendering:pixelated;background:linear-gradient(#14153477,#14153477),url(realm.webp) center/cover}
+@media(orientation:portrait){#squadSlots .leader .v91-pedestal{bottom:-10%;width:min(118%,57cqh)}#squadSlots .empty .v91-pedestal{width:100%}.v91-stage-wrap{background-size:cover,auto 100%;background-position:center,48% 50%}}
+@media(orientation:landscape){#squadSlots .leader .v91-pedestal{width:min(100%,76cqh);bottom:-12%}#squadSlots .leader .v91-slot-tag{top:-2%}#squadSlots .empty .v91-empty-plus{bottom:23%}}
+#v91PanelCampaign .trail:before{background:linear-gradient(#11162a47,#090e2473),var(--place) center/cover;filter:none}
+.spellArt{display:block;position:absolute;inset:0;background:url(sigils.webp) 0 0/1700% 100%;background-position:calc(var(--n) * 6.25%) 0;image-rendering:pixelated;pointer-events:none}
+.spellArt.previewSpell{width:36px;height:36px;position:static;flex:none;border-radius:6px}
+#hud .skill-slot{overflow:hidden}#hud .skill-slot .skill-mana{padding:0 3px;background:#092048dd;color:#a4eaff;border-radius:4px;z-index:3;line-height:1.34}#hud .skill-lv{color:#ffe48b;background:#0e1726c9}
+#hud .skill-slot .skill-cd-overlay{background:linear-gradient(#06091a99,#04041bc7);font-size:17px;z-index:5}
+.is-mobile #hud #biomeBadge{display:block!important;background:transparent!important;margin:0!important;padding:0!important;line-height:1.4;font-size:10px!important}
+.is-mobile #hud .hud-top-center{min-width:0!important;white-space:nowrap}.is-mobile #hud #waveLabel{font-size:10px!important;line-height:1.45}
+#hud #liveLevelUpBar{background:linear-gradient(#213552ef,#09182bf2);box-shadow:0 3px #0b1122;border:1px solid #ffce68;backdrop-filter:none;max-height:calc(100dvh - 170px);overflow:auto;touch-action:pan-y}
+#hud .live-lvl-opt{border-radius:5px;background:#1d3450;min-height:43px;overflow:visible}
+@media(orientation:portrait){.is-mobile #hud .hud-top-center{width:96px;left:51%}.is-mobile #hud #bossBarWrap{top:61px!important;background:#121326e3;padding:1px 4px;border-radius:4px}.is-mobile #hud #bossName{font-size:10px}.is-mobile #hud #liveLevelUpBar{width:calc(100vw - 18px);top:calc(117px + var(--top));left:9px;padding:4px}.is-mobile #hud #liveLvlOptions{display:grid!important;grid-template-columns:1fr 1fr}.is-mobile .live-lvl-hdr{font-size:11px;margin-bottom:2px}}
+@media(max-width:346px){.is-mobile #hud .hud-top-center{width:87px}.is-mobile #hud #waveLabel{font-size:9px!important}}
+@media(orientation:landscape) and (max-height:500px){.is-mobile #hud #liveLevelUpBar{width:182px;top:calc(89px + var(--top));max-height:calc(100dvh - 110px);padding:4px}.is-mobile #hud .live-lvl-opt{min-height:40px;padding:4px}.is-mobile #hud .live-lvl-opt-title{font-size:10px}.is-mobile #hud #bossBarWrap{width:155px}.is-mobile #hud .hud-top-center{width:auto!important}}
+#talentToggle{cursor:pointer;line-height:1.25;align-items:center;font-weight:800;min-height:20px;margin:0;gap:4px}#talentToggle:after{content:'−';margin-inline-start:auto;font-size:17px}#hud #liveLevelUpBar.mini #talentToggle:after{content:'+'}
+#hud #liveLevelUpBar{max-width:none!important;-webkit-backdrop-filter:none;padding:5px}#hud #liveLevelUpBar.mini{width:max-content!important;min-height:38px;justify-content:center;max-height:none}
+#hud #liveLevelUpBar.mini #liveLvlOptions{display:none!important}#engineMeter{position:fixed;left:10px;bottom:calc(22px + var(--bt));font:800 12px monospace;color:#92efbb;direction:ltr;background:#091225e6;padding:5px;border-radius:4px;z-index:4;pointer-events:none}
+#hud #liveLevelUpBar .live-lvl-opt-title{font-weight:900;font-size:11px;color:#fff0be}#hud #liveLevelUpBar .live-lvl-opt-desc{font-size:10px;color:#cce9fd}#hud #liveLevelUpBar .live-lvl-opt{padding:5px;min-width:0}
+#hud .minimap-wrap{opacity:1}#hud .skill-slot .skill-lv{z-index:4}#hud .skill-slot.ready{border-color:#ffc858!important}
+@media(orientation:portrait){.is-mobile #hud #liveLevelUpBar{max-height:28dvh!important;width:calc(100vw - 20px)!important;top:calc(108px + var(--top))}.is-mobile #hud #liveLevelUpBar.mini{width:max-content!important;top:calc(108px + var(--top))}.is-mobile #hud .live-lvl-opt-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
+@media(orientation:portrait) and (max-height:640px){.is-mobile #hud #liveLevelUpBar{max-height:25dvh!important}.is-mobile #hud #liveLevelUpBar .live-lvl-opt-title{font-size:10px}}
+@media(orientation:landscape){#squadSlots .leader canvas{width:min(65cqh,35cqw)!important}#squadSlots .leader .v91-slot-tag{top:-4%}#squadSlots .leader .v91-slot-tag strong{font-size:clamp(15px,11cqh,40px)}}
+/* Campaign • sentry medallions, enemy scouting strip */
+#v91PanelCampaign .way{border-radius:38%;box-shadow:0 3px #173348,0 6px #07121b,inset 0 -4px #0a1d4a55,inset 0 2px #fff9,inset 0 0 0 2px #101e4075;isolation:isolate}
+#v91PanelCampaign .way.sealed{background:linear-gradient(#4c6a83,#20384f);border-color:#80a4ac}#v91PanelCampaign .way.boss{border-color:#ffbb50;background:linear-gradient(#bf314d,#611941)}
+.way.target{outline-color:#ffe998;outline-offset:3px}#v91PanelCampaign .way.boss canvas{position:absolute;inset:-20% -15% 0;width:130%;height:130%;image-rendering:pixelated;pointer-events:none}
+#v91PanelCampaign .way.boss b{position:absolute;background:#260d2a;box-shadow:0 1px #fb9958;bottom:-3px;right:-7px;font-size:15px;color:#ffe3a1;padding:1px 6px;border-radius:5px;line-height:1}
+#v91PanelCampaign .way small{pointer-events:none;top:110%;display:block;line-height:1;filter:drop-shadow(0 2px 1px #000b)}
+#v91PanelCampaign .way.boss small{top:109%;left:32%}.sealLock{display:block;position:relative;width:11px;height:9px;margin-top:5px;background:linear-gradient(#ffe686,#ed9937);border:1px solid #40152b;border-radius:2px}.sealLock:before{content:'';position:absolute;bottom:100%;left:1px;width:7px;box-sizing:border-box;height:6px;border:2px solid #faf0ba;border-radius:3px 3px 0 0;border-bottom:none}.sealLock:after{content:'';width:2px;height:4px;background:#481f2b;position:absolute;top:1px;left:3.5px}
+#v91PanelCampaign .brief{padding-block:8px;text-align:right;direction:rtl}.stageLore{max-width:100%;flex:1;min-width:0}.stageLore canvas{width:100%;max-width:230px;display:block;image-rendering:pixelated;margin-top:4px}.modeHint{font-weight:800;color:#93fcde}.modeHint strong{color:#ffe679;margin-inline-start:8px;white-space:nowrap}#v91PanelCampaign .way:not(.sealed):not(.boss){background:linear-gradient(#5affdb,#13bda7 43%,#288d98 47%,#276284);border-color:#afffe1}
+#v91PanelCampaign .v91-ch-tab.active,#v91PanelShop .v91-ch-tab.active{background:linear-gradient(#24616e,#193e52);border-color:#5ee8d2;color:#cafff8}
+#v91PanelCampaign .v91-panel-head>div:first-child>div:first-child{color:#ffdc87!important}
+#v91PanelCampaign .trail{border-color:#567988;border-radius:14px;background:#0e1c2d;box-shadow:inset 0 0 15px #051122}
+#v91PanelCampaign .trail:before{z-index:0}#v91PanelCampaign .trail svg{position:relative;pointer-events:none}
+@media(orientation:portrait){#v91PanelCampaign .trail{height:clamp(272px,100dvh - 259px,550px)}#v91PanelCampaign .brief button{min-width:82px}}
+@media(orientation:landscape) and (max-height:520px){#v91StageGrid{display:grid;grid-template-columns:minmax(0,1fr) 152px;align-items:center;gap:8px}.brief{flex-direction:column;line-height:1.7}.brief button{width:100%}#v91PanelCampaign .trail{height:clamp(195px,100dvh - 121px,329px)}#v91PanelCampaign .way{width:41px;font-size:15px}#v91PanelCampaign .way.boss b{font-size:13px}#v91PanelCampaign .way small{font-size:11px}.stageLore canvas{width:146px}.stageLore{font-size:11px}.modeHint strong{display:block;margin:0}}
+#fpsToggle{background:#173243;color:#8affd9;border-color:#468477}#pauseOverlay .modal-box,#crateOverlay .modal-box,#endOverlay .modal-box{background:linear-gradient(145deg,#204055,#121a2c 70%);border-color:#a07e48;box-shadow:inset 0 0 0 3px #182539,0 7px #081429,0 18px 45px #070817cc}
+#hud #engineMeter[hidden]{display:none}.is-mobile #hud .skill-bar .skill-slot{touch-action:none}
+#market #shopFilterBar .shop-tab{flex:none}#market .d2-tree-box{touch-action:pan-x pan-y}#market .roots{margin-inline:auto;width:max-content;min-width:100%;display:flex;align-items:center;flex-direction:column;gap:0}
+#v91PanelCampaign button.way:active,#v91PanelCampaign button.way:hover{transform:translate(-50%,-50%)!important;filter:brightness(1.25)}
+#v91PanelCampaign .way b{pointer-events:none}#v91PanelCampaign .way.target{background:linear-gradient(#219a93,#3162ae);color:#fff;outline-color:#ffd655}
+#gameCanvas{image-rendering:pixelated}#hud .bar-fill{transition:none}#hud .skill-slot.ready{animation:none!important}
+#endOverlay .modal-box,#pauseOverlay .modal-box{border-color:#846e45!important;background:linear-gradient(145deg,#203f52,#101a2f 78%)!important}#endOverlay #endStats{background:#071626c4!important;border:1px solid #456476}#endTitle{font-size:clamp(21px,3.3vh,28px)!important;line-height:1.45}#endSubtitle{color:#c8dbef!important}#endOverlay .modal-box{overflow:auto;max-height:calc(100dvh - 24px)}
+@media(orientation:landscape) and (max-height:450px){#endOverlay .modal-box{max-width:94vw!important;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:10px}#endStats{grid-row:1/4;grid-column:2;margin:0!important}#endOverlay .b-btn{padding:7px 10px;font-size:13px}}
